@@ -55,7 +55,7 @@ checks. Preserve the original homepage and established plain reading presentatio
 Human proofreading remains separately recorded; automated agreement is not its
 replacement. Author contact requires a separately approved exact message.
 
-The verified live release is source 6e0a5e8f9fd5967599cd27fb8c4231f01507fe13,
+The verified live release is source df390a53eff31ac7d82cf6069e6e79f7350d94a1,
 with 10,079 reader versions and nineteen standalone website-only Candana editions,
 verified November 24. Translation choices start open; collection trees stay closed.
 The [November 17 review follow-up](docs/tasks/source-fidelity-and-navigation-followup-2026-11-17.md)
@@ -85,12 +85,23 @@ Candana MN sources remain
 the next content-preparation batch; this build change does not add suttas or clear
 unreviewed originals. See the [current follow-up](docs/tasks/source-fidelity-and-navigation-followup-2026-11-17.md).
 
-Current implementation: add [thematic Saṃyutta navigation](docs/samyutta-navigation.md)
+Completed: [thematic Saṃyutta navigation](docs/samyutta-navigation.md)
 from the checked names and membership map. Five books, all 56 saṃyuttas and their
 source-defined chapters share the existing browsing and combined-reader controls.
 Existing URLs, edition identities, numeric search/order, text and rights stay intact.
 Collection branches remain closed and individual Translations remains open. This
-change still requires the full release and public checks before it is called live.
+change passes the full release and public checks and is live.
+
+Current implementation: Dhammapada chapter-first reading, following the owner's
+request to keep connected verses in context. The source-pinned navigation covers
+26 chapters and 423 verse numbers without replacing the existing 448 edition
+records, zero-padded verse routes, flat search, source text or rights. New chapter
+and complete-book presentations reference the existing CC0 editions. All 51
+available chapter layouts are checked against their pinned translation/template
+files; original paragraph groups, verse lines and source emphasis are retained.
+Suddhāso's chapter 26 remains unavailable because its pinned source lacks a line;
+no replacement wording is supplied. Completeness labels remain UNKNOWN. This is
+an implementation checkpoint, not a deployed Dhammapada release or Pāli approval.
 
 ## First execution checkpoint
 

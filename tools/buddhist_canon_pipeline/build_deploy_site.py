@@ -29,6 +29,7 @@ from import_candana import LICENSE as CANDANA_LICENSE, verified_manifest as cand
 from public_html_policy import NAVIGATION_SCOPE, SITE_SCOPE, require_allowlisted_page, validate_site_content_manifest
 from public_candana_review import write_review as write_public_candana_review
 from samyutta_navigation import samyutta_collection
+from dhammapada_readers import COLLECTION as DHP_COLLECTION, PREFIX as DHP_PREFIX, chapter_titles as dhammapada_chapter_titles, write_readers as write_dhammapada_readers
 from archive_rights import (
     TERMS_NAME, MANIFEST_NAME, RESERVED_NAMES, TERMS, edition_rights, metadata_bytes,
     verify_archive_rights, archive_label, write_release_metadata,
@@ -737,6 +738,17 @@ def _excluded_editions_markup(info: dict) -> str:
     return "\n".join(body)
 
 
+def _dhammapada_chapter_control(info: dict) -> str:
+    if info["collection"] != DHP_COLLECTION:
+        return ""
+    from dhammapada_navigation import chapter_for_reference
+    chapter = chapter_for_reference(info["canonical_id"])
+    if chapter is None:
+        raise ValueError("Unmapped Dhammapada reference")
+    url = TIPITAKA_URL_PREFIX + DHP_PREFIX + f'/{chapter["number"]:02d}/index.html'
+    return '<p><a href="' + url + '">Read the whole chapter (' + html.escape(chapter["pali_name"]) + ')</a> to keep connected verses in context.</p>'
+
+
 def _text_node_browser(tipitaka_root: Path, route: str, info: dict) -> str:
     page = tipitaka_root / route
     editions = []
@@ -748,7 +760,7 @@ def _text_node_browser(tipitaka_root: Path, route: str, info: dict) -> str:
     read_url = TIPITAKA_URL_PREFIX + 'site/read.html?collection=' + quote(info["collection"], safe="/-") + '&text=' + quote(route.removesuffix('/index.html'), safe="/-")
     read_control = _combined_reader_link(read_url)
     return (
-        '<section id="collection-browser"><h2>Translations</h2><nav aria-label="Collection views">'
+        _dhammapada_chapter_control(info) + '<section id="collection-browser"><h2>Translations</h2><nav aria-label="Collection views">'
         '<button type="button" data-mode="tree" aria-pressed="true">Tree</button> '
         '<button type="button" data-mode="list" aria-pressed="false">Flat list</button> '
         + read_control + '</nav>'
@@ -780,7 +792,35 @@ def _collection_browse_markup(
         if info["collection"] in descendant_ids
     ]
     descendants.sort(key=lambda pair: _browse_order(pair[1], nodes))
+    dhp_titles = dhammapada_chapter_titles() if any(info["collection"] == DHP_COLLECTION for _route, info in descendants) else {}
     def render_tree(node: str) -> str:
+        if node == DHP_COLLECTION:
+            from dhammapada_navigation import load_dhammapada_navigation
+            chapters = load_dhammapada_navigation()["chapters"]
+            titles = dhp_titles or dhammapada_chapter_titles()
+            output = ['<p>Read by chapter to keep connected verses in context. '
+                      'Individual verse pages and the numbered flat list remain available.</p>',
+                      '<p>Complete book: <a href="' + TIPITAKA_URL_PREFIX + DHP_PREFIX
+                      + '/dhammapada-sujato.html">Sujato — 26 chapters, 423 verses</a> '
+                      '(<a href="' + TIPITAKA_URL_PREFIX + DHP_PREFIX + '/dhammapada-sujato.txt">TXT</a> · '
+                      '<a href="' + TIPITAKA_URL_PREFIX + DHP_PREFIX + '/dhammapada-sujato.pdf">PDF</a>).</p>']
+            for chapter in chapters:
+                number, start, end = chapter["number"], chapter["start"], chapter["end"]
+                title = f'Chapter {number} — {chapter["pali_name"]} — {titles[number, "sujato"]} (Dhp {start}–{end})'
+                href = TIPITAKA_URL_PREFIX + DHP_PREFIX + f'/{number:02d}/index.html'
+                output.append('<details data-dhammapada-chapter="' + str(number) + '"><summary>'
+                              + html.escape(title) + '</summary><p><a href="' + href
+                              + '">Read this chapter</a></p><ul>')
+                for route, info in sorted(canonical_pages.items(), key=lambda pair: natural_key(pair[1]["canonical_id"])):
+                    if info["collection"] != DHP_COLLECTION:
+                        continue
+                    match = re.fullmatch(r'Dhp (\d+)(?:-(\d+))?', info["canonical_id"])
+                    if match and start <= int(match[1]) <= int(match[2] or match[1]) <= end:
+                        href = html.escape(_relative_href(index_path, tipitaka_root / route), quote=True)
+                        output.append('<li><a href="' + href + '">' + html.escape(info["canonical_id"])
+                                      + (' — existing chapter edition' if match[2] else '') + '</a></li>')
+                output.append('</ul></details>')
+            return '\n'.join(output)
         output: list[str] = []
         children = sorted(
             [name for name in nodes if nodes[name]["parent"] == node],
@@ -846,6 +886,11 @@ def _collection_browse_markup(
         availability = len(info["eligible"])
         topics = " ".join(node["title"] for node in collection_path(info["collection"], nodes)
                           if node.get("thematic"))
+        if info["collection"] == DHP_COLLECTION:
+            from dhammapada_navigation import chapter_for_reference
+            chapter = chapter_for_reference(info["canonical_id"])
+            if chapter is not None:
+                topics += ' ' + chapter["pali_name"] + ' ' + dhp_titles[chapter["number"], "sujato"]
         search = html.escape(f'{info["canonical_id"]} {display_title} {topics}', quote=True)
         status = f"{availability} eligible edition{'s' if availability != 1 else ''}"
         if not availability:
@@ -957,7 +1002,10 @@ _CONTINUOUS_READER_SCRIPT = r'''<script>
     const current=collectionMap.get(selectedCollection);
     if(!current)throw new Error("Choose a collection from its contents page.");
     const selectedText=params.get("text");
-    const currentText=selectedText?data.texts.find(item=>item.key===selectedText):null;
+    const chapterRows=data.dhammapada_chapters||[];
+    const dhpCollection="khuddaka-nikaya/dhammapada";
+    const currentText=selectedText?(chapterRows.find(item=>item.key===selectedText||item.legacy_keys.includes(selectedText))
+      ||data.texts.find(item=>item.key===selectedText)):null;
     if(selectedText&&!currentText)throw new Error("This text is not available here.");
     const title=currentText?currentText.title:current.title;
     document.title=title;
@@ -981,7 +1029,15 @@ _CONTINUOUS_READER_SCRIPT = r'''<script>
     viewSwitch.append(document.createTextNode(" · "));
     const currentView=document.createElement("span");currentView.setAttribute("aria-current","page");
     currentView.textContent="All Text on One Page";viewSwitch.append(currentView);
-    const texts=data.texts.filter(function(item){
+    // Keep the original inventory for search/identity, but read Dhp once per
+    // chapter, even in a larger collection. Never append both verse and chapter.
+    const readingRows=[];let insertedChapters=false;
+    data.texts.forEach(function(item){
+      if(chapterRows.length&&item.collection===dhpCollection){
+        if(!insertedChapters){readingRows.push(...chapterRows);insertedChapters=true;}
+      }else readingRows.push(item);
+    });
+    const texts=readingRows.filter(function(item){
       return currentText?item.key===currentText.key:item.ancestors.includes(selectedCollection);
     });
     const allChoices=new Map();
@@ -1035,7 +1091,7 @@ _CONTINUOUS_READER_SCRIPT = r'''<script>
     if(!texts.length){setStatus("No eligible local texts are available in this collection.");return;}
     setStatus(texts.length+" text"+(texts.length===1?"":"s")+".");
     const observer="IntersectionObserver" in window?new IntersectionObserver(function(entries){
-      entries.forEach(function(entry){if(entry.isIntersecting){
+      entries.forEach(function(entry){if(entry.isIntersecting&&!entry.target.dataset.visited){
         entry.target.dataset.visited="true";entry.target._load();observer.unobserve(entry.target);
       }});
     },{rootMargin:"900px 0px"}):null;
@@ -1139,8 +1195,19 @@ _CONTINUOUS_READER_SCRIPT = r'''<script>
       return section;
     }
     texts.forEach(function(item){sections.append(makeSection(item));});
-    function showLinkedText(){
-      const target=document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    async function showLinkedText(){
+      const requestedHash=location.hash;
+      let anchor;try{anchor=decodeURIComponent(requestedHash.slice(1));}catch(_){return;}
+      const owner=texts.find(item=>(item.aliases||[]).includes(anchor));
+      if(owner){
+        owner.section.dataset.visited="true";
+        if(observer)observer.unobserve(owner.section);
+        await owner.display();
+        if(location.hash!==requestedHash)return;
+        const target=document.getElementById(anchor)||owner.section;
+        target.scrollIntoView();return;
+      }
+      const target=document.getElementById(anchor);
       if(target&&target.classList.contains("continuous-text")){
         if(!target.dataset.visited){target.dataset.visited="true";target._load();}
         target.scrollIntoView();
@@ -1188,6 +1255,7 @@ def _write_continuous_reader(
     canonical_pages: dict[str, dict],
     allowed: dict[Path, dict],
     nodes: dict[str, dict] | None = None,
+    dhammapada_rows: list[dict] | None = None,
 ) -> int:
     from distribution_policy import distribution
     nodes = nodes or navigation_nodes(info["collection"] for info in canonical_pages.values())
@@ -1249,6 +1317,28 @@ def _write_continuous_reader(
         "collections": collection_rows,
         "texts": text_rows,
     }
+    if dhammapada_rows:
+        chapter_rows = []
+        old = {row["canonical_id"]: row for row in text_rows if row["collection"] == DHP_COLLECTION}
+        for number in range(1, 27):
+            projections = [row for row in dhammapada_rows if row["chapter"] == number]
+            first = projections[0]
+            originals = [old[record["canonical_id"]] for row in projections for record in row["sources"]]
+            editions = []
+            for row in projections:
+                record = row["sources"][0]
+                edition = next(e for e in old[record["canonical_id"]]["editions"] if e["id"] == row["edition"])
+                editions.append({**edition, "url": row["url"],
+                                 "license_notice": "CC0-1.0. Chapter presentation from the pinned source; words and source paragraph boundaries retained.",
+                                 "source_url": "https://github.com/suttacentral/bilara-data/tree/" + record["source_revision"]})
+            key = DHP_PREFIX + f'/{number:02d}'
+            chapter_rows.append({"canonical_id": first["title"], "title": first["title"],
+                                 "collection": DHP_COLLECTION, "ancestors": originals[0]["ancestors"],
+                                 "url": TIPITAKA_URL_PREFIX + key + '/index.html',
+                                 "slug": f'dhp-chapter-{number}', "key": key,
+                                 "legacy_keys": list(dict.fromkeys(row["key"] for row in originals)),
+                                 "aliases": first["aliases"], "editions": editions})
+        payload["dhammapada_chapters"] = chapter_rows
     data_path = tipitaka_root / "site" / "reading-index.json"
     data_path.parent.mkdir(parents=True, exist_ok=True)
     data_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
@@ -1263,6 +1353,7 @@ def _write_continuous_reader(
         '.continuous-text>h2{font-size:calc(1.5 * var(--reader-text-size,1em));font-weight:bold}'
         '.reader-text{font-size:var(--reader-text-size,1em)}'
         '.reader-text pre{font:inherit;white-space:pre-wrap}'
+        '.reader-text .verse-line{display:block}'
         'summary>h2{display:inline}button,input,select{font:inherit}</style>\n'
         '</head>\n<body>\n' + site_navigation() + '\n<header>\n'
         '<nav id="reader-breadcrumbs" aria-label="Breadcrumb"></nav>\n'
@@ -1447,6 +1538,8 @@ def _finish_page_navigation(destination: Path, pages: dict, nodes: dict, records
                         + read_control + '</nav>'
                     )
                     source = re.sub(r'</h1>', '</h1>\n' + controls, source, count=1)
+                    if info["collection"] == DHP_COLLECTION:
+                        source = re.sub(r'</h1>', '</h1>\n' + _dhammapada_chapter_control(info), source, count=1)
             normalized_headers += 1
 
         def remove_unavailable_link(match):
@@ -2424,7 +2517,8 @@ def _write_navigation_pages(
 
     browse_pages, browse_nodes = _browse_data(tipitaka_root, canonical_pages, records, collections)
     samyutta_navigation_pages = _write_samyutta_navigation_pages(tipitaka_root, allowed, browse_nodes)
-    continuous_reader_entries = _write_continuous_reader(tipitaka_root, browse_pages, allowed, browse_nodes)
+    dhammapada_rows = write_dhammapada_readers(tipitaka_root, records, allowed)
+    continuous_reader_entries = _write_continuous_reader(tipitaka_root, browse_pages, allowed, browse_nodes, dhammapada_rows)
     collection_browsers = _write_collection_browsers(tipitaka_root, browse_pages, collections, browse_nodes)
 
     return {

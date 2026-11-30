@@ -324,9 +324,26 @@ footer {{ overflow-wrap: break-word; }}
 '''
 
 
+def checked_pdf_line_groups(body: str, groups: list | None) -> list | None:
+    if groups is None:
+        return None
+    lines = body.splitlines()
+    if (not isinstance(groups, list) or not groups
+            or any(type(count) is not int or count < 1 for count in groups)
+            or sum(groups) != len(lines)):
+        raise ValueError("PDF paragraph groups must cover every source line exactly once")
+    offset = 0
+    for count in groups:
+        if count > 1 and any(not line for line in lines[offset:offset + count]):
+            raise ValueError("Blank source line inside a PDF paragraph group")
+        offset += count
+    return groups
+
+
 def render_pdf(config: dict, body: str, target: Path) -> None:
     global _FONT_PATHS
     italics = checked_italic_spans(body, config.get("body_italics", []))
+    groups = checked_pdf_line_groups(body, config.get("body_line_groups"))
     try:
         from reportlab.lib.pagesizes import A4
         from reportlab.lib.styles import ParagraphStyle
@@ -451,6 +468,8 @@ def render_pdf(config: dict, body: str, target: Path) -> None:
     else:
         story.extend(Paragraph(pdf_markup(line), styles["metadata"]) for line in metadata)
     story.append(Paragraph("Text", styles["heading"]))
+    group_sizes = iter(groups or [1] * len(body.splitlines()))
+    remaining, paragraph = next(group_sizes, 1), []
     offset = 0
     for source_line in body.splitlines(keepends=True):
         line = source_line.rstrip("\r\n")
@@ -468,9 +487,19 @@ def render_pdf(config: dict, body: str, target: Path) -> None:
             # ornamental separator into "***". Preserve its visible spacing.
             if re.fullmatch(r"\s*(?:\*(?:\s+\*)+|\[[ \t]+[IVXLCDM]+[ \t]+\])\s*", line):
                 rendered = rendered.replace(" ", "&#160;&#160;")
-            story.append(Paragraph(rendered, styles["body"]))
+            paragraph.append(rendered)
         else:
-            story.append(Spacer(1, 2 * mm))
+            if groups is not None and remaining != 1:
+                raise ValueError("Blank source line inside a PDF paragraph group")
+            paragraph.append("")
+        remaining -= 1
+        if remaining == 0:
+            if paragraph == [""]:
+                story.append(Spacer(1, 2 * mm))
+            else:
+                story.append(Paragraph("<br/>".join(paragraph), styles["body"]))
+            paragraph = []
+            remaining = next(group_sizes, 1)
         offset += len(source_line)
 
     if config.get("publisher_references"):

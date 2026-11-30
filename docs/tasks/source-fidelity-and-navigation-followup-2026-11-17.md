@@ -1,16 +1,51 @@
 # Source fidelity and navigation follow-up
 
-Status: source 74941d7c is live with nineteen standalone Candana editions, including
-SN 35.240, SN 45.55 and SN 47.41, verified November 24. The owner-directed combined
-reader/website-ZIP change below is implemented with passing focused worker tests;
-its complete preview and publication remain pending. No translation-accuracy or
-human-proofreading approval.
+Status: source df390a53 is live with nineteen standalone Candana editions and
+thematic Saṃyutta navigation. The owner-directed combined-reader/website-ZIP change
+below is also live. Dhammapada chapter-first reading is the current implementation;
+its full build, browser and publication checks remain pending. No translation-accuracy
+or human-proofreading approval.
 The November 17 supplied review examines two Candana editions at live source
 63a6bba0. It reports no word-level conversion errors in that sample and explicitly
 leaves full translation accuracy and interactive accessibility unreviewed.
 This is not a whole-corpus or human-proofreading approval.
 
-## Accepted changes
+## Dhammapada chapter-first presentation — November 27
+
+The owner requests chapter reading as the default, with all individual verse
+identifiers, URLs and downloads retained. The implementation projects the existing
+423 Sujato verse editions and 25 Suddhāso chapter editions into the 26 source-defined
+chapters. These are reading projections, not new translations or coverage entries.
+Collection branches remain closed; individual Translations choices remain open.
+Number/title search and the original edition inventory are unchanged.
+
+The source check covers 102 pinned English translation/template files for all 51
+available chapter editions. Every existing body matches the original segments under
+the existing extraction rules: remove internal join markers and font markup, normalize
+segment whitespace. The new layout metadata contains templates, hashes and explicit
+emphasis offsets, not copied translation bodies. Runtime rendering checks each body
+and segment hash and rejects unknown or unbalanced markup.
+
+Important source-specific cases are preserved rather than guessed:
+
+- Dhp 246 and 247 remain adjacent in chapter 18 without inventing a universal
+  paragraph join; each translator's source paragraphs govern.
+- Dhp 208 remains inside the source's article 207 with an added non-text verse anchor.
+- Sujato's emphasis on the opening word of Dhp 274 is retained in the new chapter
+  presentation. Existing individual TXT and reader bodies are not rewritten.
+- Local early-verse anchors such as dhp01 coexist with upstream dhp1 identifiers.
+- Suddhāso chapter 26 is unavailable: dhp396:3 is blank while the Pāli segment
+  is not. No guessed text or silently mixed translator is supplied. The existing
+  combined-reader fallback is explicitly labeled when another edition is used.
+
+Chapter HTML/TXT/PDF downloads and a 26-chapter Sujato book presentation reuse only
+the checked CC0 editions. File-specific source and rights records remain attached
+to collection ZIP members. This does not widen Candana or Sutta Friends permissions.
+Membership and byte checks do not change UNKNOWN completeness into complete semantic
+or human-proofreading approval. Full enabled-site, old-payload preservation, native
+browser/keyboard, exact-source release and actual public checks remain required.
+
+## Earlier accepted changes
 
 - Restore the source-image-confirmed italics in SN 55.21: Mahānāma's question
   and the two emphasized negatives in the reassurance. Exact substring hashes
