@@ -1,4 +1,6 @@
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -817,6 +819,79 @@ class PublicReleasePolicyTests(unittest.TestCase):
             self.assertIn("font:inherit", page)
             self.assertNotIn("Loading translations", page)
             self.assertNotIn("font-family:", page)
+
+    @unittest.skipUnless(shutil.which("node"), "Optional Node runtime for reader selection behavior")
+    def test_continuous_translation_choices_follow_current_text_or_collection(self):
+        from build_deploy_site import _CONTINUOUS_READER_SCRIPT
+        source = _CONTINUOUS_READER_SCRIPT
+        choices = "const readingRows=[];" + source.split("const readingRows=[];", 1)[1].split(
+            'const contents=document.getElementById("reader-contents");', 1)[0]
+        fallback = "function chooseEdition(item,overrides){" + source.split(
+            "function chooseEdition(item,overrides){", 1)[1].split("function selectionPlan(){", 1)[0]
+        harness = r'''
+const assert=require('node:assert/strict');
+const [choices,fallback]=JSON.parse(process.argv[1]);
+const dhpCollection='khuddaka-nikaya/dhammapada';
+const edition=(id,label=id,preference_id=id)=>({id,label,preference_id});
+const row=(key,collection,editions)=>({key,collection,editions,
+  ancestors:['tipitaka','sutta',collection]});
+const mn1=row('mn1','majjhima-nikaya',[edition('sujato'),
+  edition('ati-thanissaro','Thanissaro — Access to Insight'),
+  edition('dt-thanissaro','Thanissaro — dhammatalks.org')]);
+const mn2=row('mn2','majjhima-nikaya',[edition('sujato'),edition('bodhi')]);
+const sn1=row('sn1','samyutta-nikaya',[edition('candana')]);
+const dhp1=row('dhp1',dhpCollection,[edition('sujato'),edition('suddhaso')]);
+const dhp26=row('chapter26',dhpCollection,[edition('sujato')]);
+const dhp18=row('chapter18',dhpCollection,[edition('sujato'),edition('suddhaso')]);
+const group1=row('an1','anguttara-nikaya',[edition('candana-one','Candana','candana')]);
+const group2=row('an2','anguttara-nikaya',[edition('candana-two','Candana','candana')]);
+const data={texts:[mn1,mn2,sn1,dhp1,group1,group2],
+  preferred_translators:['sujato','candana']};
+function run(currentText,selectedCollection,saved=null,chapterRows=[]){
+  const options=[];
+  const select={value:'',add:option=>options.push(option)};
+  const document={getElementById:id=>{assert.equal(id,'default-translation');return select;}};
+  const values=new Map(saved===null?[]:[['freebuddhism-reading-default',saved]]);
+  const localStorage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value)};
+  function Option(label,value){this.label=label;this.value=value;}
+  const execute=new Function('data','currentText','selectedCollection','chapterRows','dhpCollection',
+    'document','localStorage','Option','setStatus',choices+fallback+
+    ';return {texts,options:defaultSelect,ids:[...allChoices.keys()],initial:defaultSelect.value,chooseEdition};');
+  const result=execute(data,currentText,selectedCollection,chapterRows,dhpCollection,
+    document,localStorage,Option,()=>{});
+  result.menu=options.map(option=>option.value);
+  result.stored=values.get('freebuddhism-reading-default');
+  return result;
+}
+let result=run(mn1,'majjhima-nikaya');
+assert.deepEqual(result.ids,['sujato','ati-thanissaro','dt-thanissaro']);
+assert.deepEqual(result.menu,['','sujato','ati-thanissaro','dt-thanissaro']);
+assert.equal(result.initial,'sujato');
+assert.deepEqual(run(null,'majjhima-nikaya').ids,
+  ['sujato','ati-thanissaro','dt-thanissaro','bodhi']);
+assert.deepEqual(run(null,'samyutta-nikaya').menu,['','candana']);
+assert.equal(run(null,'tipitaka').ids.length,6);
+result=run(mn1,'majjhima-nikaya','candana');
+assert.equal(result.initial,'sujato');
+assert.equal(result.stored,'candana'); // Do not erase another collection's saved preference.
+assert.equal(result.chooseEdition(mn1,{}).edition.id,'sujato');
+assert.equal(result.chooseEdition(mn1,{mn1:'candana'}).edition.id,'sujato');
+result=run(mn1,'majjhima-nikaya','dt-thanissaro');
+assert.equal(result.initial,'dt-thanissaro');
+assert.equal(result.chooseEdition(mn1,{}).edition.id,'dt-thanissaro');
+assert.equal(result.chooseEdition(mn1,{mn1:'ati-thanissaro'}).edition.id,'ati-thanissaro');
+assert.deepEqual(run(dhp26,dhpCollection,null,[dhp18,dhp26]).ids,['sujato']);
+assert.deepEqual(run(dhp18,dhpCollection,null,[dhp18,dhp26]).ids,['sujato','suddhaso']);
+assert.deepEqual(run(null,dhpCollection,null,[dhp26]).ids,['sujato']);
+result=run(null,'anguttara-nikaya');
+assert.deepEqual(result.menu,['','candana']);
+assert.equal(result.chooseEdition(group2,{}).edition.id,'candana-two');
+result=run(null,'empty');
+assert.deepEqual(result.menu,['']);assert.equal(result.initial,'');
+'''
+        result = subprocess.run([shutil.which("node"), "-e", harness, json.dumps([choices, fallback])],
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_continuous_reader_manifest_contains_only_eligible_editions(self):
         with tempfile.TemporaryDirectory() as temporary:

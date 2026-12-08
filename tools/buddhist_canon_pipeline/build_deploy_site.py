@@ -1041,7 +1041,9 @@ _CONTINUOUS_READER_SCRIPT = r'''<script>
       return currentText?item.key===currentText.key:item.ancestors.includes(selectedCollection);
     });
     const allChoices=new Map();
-    data.texts.forEach(function(item){item.editions.forEach(function(edition){
+    // Offer only editions present in this text/collection, including chapter
+    // projections. Keep stored preferences for other reading views unchanged.
+    texts.forEach(function(item){item.editions.forEach(function(edition){
       const preferenceId=edition.preference_id||edition.id;
       if(!allChoices.has(preferenceId))allChoices.set(preferenceId,edition.label);
     });});

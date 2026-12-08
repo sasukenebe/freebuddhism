@@ -2,42 +2,6 @@
   "scope": "Exact path, content hash, license scope, and rights basis are required; new files are denied by default.",
   "files": [
     {
-      "path": "metadata/dhammapada-navigation.json",
-      "sha256": "34d4f0ba766ecf9ed2d1ff16494fcc9a3f4be838af98e793d38356b38f6a554d",
-      "license_scope": "CC0-1.0 SuttaCentral reference metadata",
-      "rights_basis": "SuttaCentral reference metadata is released under CC0-1.0; these files contain names and navigation ranges, not translated passages."
-    },
-    {
-      "path": "metadata/dhammapada-layouts.json",
-      "sha256": "04858d4268412d6055430200746a8e892a4a0d3f298d02d5bb44b9c4c8d07629",
-      "license_scope": "CC0-1.0 SuttaCentral Dhammapada layout metadata",
-      "rights_basis": "Pinned Bilara translation/layout files are CC0-1.0 under the existing SuttaCentral source manifests; this file contains segment identifiers, source templates, text hashes and emphasis offsets, not translation wording."
-    },
-    {
-      "path": "tools/buddhist_canon_pipeline/dhammapada_navigation.py",
-      "sha256": "425c1faad9f3a6512929cc3182a71654840d70df0badfa6299c47f06983e4a79",
-      "license_scope": "0BSD",
-      "rights_basis": "Original project code and test fixtures are released under 0BSD in LICENSE."
-    },
-    {
-      "path": "tools/buddhist_canon_pipeline/dhammapada_readers.py",
-      "sha256": "ed42fe076666422a6e6829db69daa9f7d68558ae618025254a849819bafc3d9d",
-      "license_scope": "0BSD",
-      "rights_basis": "Original project code and test fixtures are released under 0BSD in LICENSE."
-    },
-    {
-      "path": "tests/test_dhammapada_navigation.py",
-      "sha256": "de75ff22ad210866e69712d83088f9ca6bd396d90c64d601473bd5ab090ad914",
-      "license_scope": "0BSD",
-      "rights_basis": "Original project code and test fixtures are released under 0BSD in LICENSE."
-    },
-    {
-      "path": "tests/test_dhammapada_readers.py",
-      "sha256": "2a6a4a5008bbc5f9abd1daa78a92059cbad304f062590f8c3905d06ccf33aa40",
-      "license_scope": "0BSD",
-      "rights_basis": "Original project code and test fixtures are released under 0BSD in LICENSE."
-    },
-    {
       "path": ".gitattributes",
       "sha256": "31e6a218b3e29a24f6de7a836c0749deb9a8973a8f983b6798e5e7dca653a653",
       "license_scope": "CC0-1.0 project configuration",
@@ -177,7 +141,7 @@
     },
     {
       "path": "docs/tasks/navigation-reading-experience.md",
-      "sha256": "b39c15f74d824befc3bc36bd6ccb196b3d1447aa4a91a7e3565b22276bc2470d",
+      "sha256": "18f84969b21dc850ebfe25ac2357815b95aea6a2a3a7a2fa9b2873595d1d91d4",
       "license_scope": "CC0-1.0 project documentation",
       "rights_basis": "Owner-authored project documentation is released under CC0-1.0 in LICENSE."
     },
@@ -216,6 +180,18 @@
       "sha256": "1b0948079bb9a386d92550d34c7c41c3d5dff664792020fea638535fe265ba57",
       "license_scope": "CC0-1.0 project metadata",
       "rights_basis": "Owner-authored project metadata is released under CC0-1.0; excluded source text is not copied."
+    },
+    {
+      "path": "metadata/dhammapada-layouts.json",
+      "sha256": "04858d4268412d6055430200746a8e892a4a0d3f298d02d5bb44b9c4c8d07629",
+      "license_scope": "CC0-1.0 SuttaCentral Dhammapada layout metadata",
+      "rights_basis": "Pinned Bilara translation/layout files are CC0-1.0 under the existing SuttaCentral source manifests; this file contains segment identifiers, source templates, text hashes and emphasis offsets, not translation wording."
+    },
+    {
+      "path": "metadata/dhammapada-navigation.json",
+      "sha256": "34d4f0ba766ecf9ed2d1ff16494fcc9a3f4be838af98e793d38356b38f6a554d",
+      "license_scope": "CC0-1.0 SuttaCentral reference metadata",
+      "rights_basis": "SuttaCentral reference metadata is released under CC0-1.0; these files contain names and navigation ranges, not translated passages."
     },
     {
       "path": "metadata/eligible-assets.json",
@@ -17618,6 +17594,18 @@
       "rights_basis": "Original project code and test fixtures are released under 0BSD in LICENSE."
     },
     {
+      "path": "tests/test_dhammapada_navigation.py",
+      "sha256": "de75ff22ad210866e69712d83088f9ca6bd396d90c64d601473bd5ab090ad914",
+      "license_scope": "0BSD",
+      "rights_basis": "Original project code and test fixtures are released under 0BSD in LICENSE."
+    },
+    {
+      "path": "tests/test_dhammapada_readers.py",
+      "sha256": "2a6a4a5008bbc5f9abd1daa78a92059cbad304f062590f8c3905d06ccf33aa40",
+      "license_scope": "0BSD",
+      "rights_basis": "Original project code and test fixtures are released under 0BSD in LICENSE."
+    },
+    {
       "path": "tests/test_individual_distribution.py",
       "sha256": "b017557f332465fbb10a1dda430abc757321a49030353d6c792c167a392430b7",
       "license_scope": "0BSD",
@@ -17643,7 +17631,7 @@
     },
     {
       "path": "tests/test_public_release_policy.py",
-      "sha256": "425b6f66a9cf1fc9ca7c851b62222ec2e17d679a3bda518cf61c118188260508",
+      "sha256": "e2806a85caac8cb5d3589f5e4c548de1fd71423f0ad6e883619a624797a5add4",
       "license_scope": "0BSD",
       "rights_basis": "Original project code and test fixtures are released under 0BSD in LICENSE."
     },
@@ -130245,7 +130233,7 @@
     },
     {
       "path": "tools/buddhist_canon_pipeline/build_deploy_site.py",
-      "sha256": "64203477e65ebe373d775dea1e6a655d1ef70f91c35bdb11f04d8429d918f596",
+      "sha256": "56218e244d90b674143e72f6e13e4b7acfb91117a779d23382a59442d10bdb77",
       "license_scope": "0BSD",
       "rights_basis": "Original project code and test fixtures are released under 0BSD in LICENSE."
     },
@@ -130318,6 +130306,18 @@
     {
       "path": "tools/buddhist_canon_pipeline/check_licensed_readers.py",
       "sha256": "58fcf3333b1ef19a79e7554fb4015a1b17a822f929533ed63c05f486f89c17ad",
+      "license_scope": "0BSD",
+      "rights_basis": "Original project code and test fixtures are released under 0BSD in LICENSE."
+    },
+    {
+      "path": "tools/buddhist_canon_pipeline/dhammapada_navigation.py",
+      "sha256": "425c1faad9f3a6512929cc3182a71654840d70df0badfa6299c47f06983e4a79",
+      "license_scope": "0BSD",
+      "rights_basis": "Original project code and test fixtures are released under 0BSD in LICENSE."
+    },
+    {
+      "path": "tools/buddhist_canon_pipeline/dhammapada_readers.py",
+      "sha256": "ed42fe076666422a6e6829db69daa9f7d68558ae618025254a849819bafc3d9d",
       "license_scope": "0BSD",
       "rights_basis": "Original project code and test fixtures are released under 0BSD in LICENSE."
     },

@@ -98,6 +98,25 @@ silently substitute it; show the actual eligible choices.
 
 ## First implementation scope
 
+### Translation choices follow the reading view — 2026-12-08
+
+The owner reports that MN 1's translation dropdown offers editions that cannot be
+read there. The shared default selector was populated from the entire library,
+even when the current view contained only one sutta.
+
+Build its choices from the actual reading rows after text/collection filtering
+and Dhammapada chapter projection. A single-text view offers only that text's
+editions; a collection offers translators available on at least one text in it.
+Keep distinct publisher editions, saved preferences for other views, per-text
+overrides and the existing labeled fallback for collection texts missing a choice.
+Do not change any translation, eligibility, rights, source or coverage record.
+
+The behavioral regression first reproduces the old extra-choice failure, then
+checks single-text, collection, whole-library, empty and chapter scopes, preference
+deduplication, saved defaults and fallback. Thirty-three focused tests pass locally.
+Source checks and browser/publication results remain separate from those tests;
+this navigation correction does not add or certify any new sutta edition.
+
 ### Continuous text headings — 2026-11-08
 
 Each text heading in All Text on One Page is a conventional bold h2 containing
